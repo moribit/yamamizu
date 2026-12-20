@@ -1,0 +1,38 @@
+[
+  {
+    "slug": "nature",
+    "number": "01",
+    "title": "やんばるの自然",
+    "subtitle": "森の奥から、川のほとりへ。",
+    "body": "森の環境を表すジオラマや、ヤンバルクイナ・ノグチゲラなどの標本を通して、やんばるの自然をたどります。ジュゴンの骨格標本からは、東村の海にも目を向けられます。",
+    "source_ids": [
+      "tourism"
+    ],
+    "verified_at": "2026-12-20",
+    "rights_status": "facts_rewritten"
+  },
+  {
+    "slug": "history",
+    "number": "02",
+    "title": "東村の歴史と暮らし",
+    "subtitle": "手の仕事に残る、暮らしの記憶。",
+    "body": "林業や農業で使われた道具、日常を支えた民具。身近な品々から、山と水とともに生きてきた東村の人々の暮らしを見つめます。",
+    "source_ids": [
+      "tourism"
+    ],
+    "verified_at": "2026-12-20",
+    "rights_status": "facts_rewritten"
+  },
+  {
+    "slug": "animals",
+    "number": "03",
+    "title": "博物館の生き物",
+    "subtitle": "日々の小さな発見を、だよりから。",
+    "body": "公式ブログでは、生き物の飼育や野外での観察、保護にまつわる日々の記録が紹介されています。現在見られる生き物や展示の状況は、博物館へお問い合わせください。",
+    "source_ids": [
+      "blog"
+    ],
+    "verified_at": "2026-12-20",
+    "rights_status": "facts_rewritten"
+  }
+]

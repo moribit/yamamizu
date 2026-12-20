@@ -1,0 +1,8 @@
+.zig-cache/
+zig-out/
+.wrangler/
+node_modules/
+dist/
+.env*
+.dev.vars*
+artifacts/

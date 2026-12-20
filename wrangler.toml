@@ -1,0 +1,38 @@
+name = "yamamizu-preview"
+main = "worker/index.js"
+compatibility_date = "2026-12-16"
+workers_dev = true
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = true
+not_found_handling = "none"
+html_handling = "none"
+
+[[r2_buckets]]
+binding = "CONTENT"
+bucket_name = "yamamizu-content"
+
+[triggers]
+crons = ["*/30 * * * *"]
+
+[vars]
+PRODUCTION = "false"
+HSTS = "false"
+
+[observability]
+enabled = true
+head_sampling_rate = 0.1
+
+# Local-only operator profile: R2 I/O uses the real binding through Wrangler.
+# Run only when an operator explicitly intends to synchronize the remote bucket.
+[env.sync]
+name = "yamamizu-sync-local"
+[[env.sync.r2_buckets]]
+binding = "CONTENT"
+bucket_name = "yamamizu-content"
+remote = true
+[env.sync.vars]
+PRODUCTION = "false"
+HSTS = "false"

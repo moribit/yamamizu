@@ -1,0 +1,37 @@
+[
+  {
+    "id": "village",
+    "source_url": "https://www.vill.higashi.okinawa.jp/kanko_bunka_sports/kankouspot/967.html",
+    "verified_at": "2026-12-20",
+    "rights_status": "facts_rewritten",
+    "notes": "役場から旧公式サイトへのリンクを確認。所在地・電話・時間・休館日。"
+  },
+  {
+    "id": "tourism",
+    "source_url": "https://www.vill.higashi.okinawa.jp/kanko_bunka_sports/kankouspot/1087.html",
+    "verified_at": "2026-12-20",
+    "rights_status": "facts_rewritten",
+    "notes": "役場公式。ジオラマ・ジュゴン骨格・鳥獣標本・林業農業道具・民具。"
+  },
+  {
+    "id": "visit",
+    "source_url": "https://yamamizu.vill.higashi.okinawa.jp/info/",
+    "verified_at": "2026-12-20",
+    "rights_status": "facts_rewritten",
+    "notes": "検索エンジンの取得済み本文による確認。直接アクセス失敗。料金・最終入館・休館細則・駐車場・設備・道順は電話で再確認推奨。"
+  },
+  {
+    "id": "facilities",
+    "source_url": "https://yamamizu.vill.higashi.okinawa.jp/others/",
+    "verified_at": "2026-12-20",
+    "rights_status": "facts_rewritten",
+    "notes": "検索結果で図書室・研究室・福地公園を確認。利用条件は未確認。"
+  },
+  {
+    "id": "blog",
+    "source_url": "https://yamamizuh.hatenablog.com/",
+    "verified_at": "2026-12-20",
+    "rights_status": "link_only",
+    "notes": "公式ブログを直接取得。Atom /feed: UTF-8 Atom 1.0、30記事、295054 bytes。RSS /rss: RSS 2.0、30記事、274293 bytes。Atomのpublished/updatedがRFC3339のため採用。linkにrelがない場合はalternate。idはhatenablog://entry/...。取得レスポンスにETag/Last-Modifiedなし。本文・画像は保持しない。旧公式サイトのブログ欄からの一致も確認。"
+  }
+]

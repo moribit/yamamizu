@@ -1,0 +1,1 @@
+.{ .name = .yamamizu, .fingerprint = 0x90319b4474bdcb56, .version = "0.1.0", .minimum_zig_version = "0.17.1", .paths = .{""} }
