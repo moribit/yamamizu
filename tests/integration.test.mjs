@@ -150,3 +150,13 @@ test('new renderer serves current static pages until matching snapshot is publis
  const response=await serve(new Request('https://example.test/'),{CONTENT:b,ASSETS:assets},undefined,'new-renderer');
  assert.equal(response.status,200);assert.ok(!(await response.text()).includes('森 &amp; 川'));
 });
+
+test('language negotiation respects preference and explicit Japanese return',async()=>{
+ const env={CONTENT:new Bucket(),ASSETS:assets};
+ let response=await serve(new Request('https://example.test/',{headers:{'Accept-Language':'en-US,en;q=0.9,ja;q=0.7'}}),env);
+ assert.equal(response.status,302);assert.equal(response.headers.get('location'),'https://example.test/en/');assert.equal(response.headers.get('cache-control'),'private, no-store');
+ response=await serve(new Request('https://example.test/visit',{headers:{'Accept-Language':'en'}}),env);assert.equal(response.headers.get('location'),'https://example.test/en/visit');
+ response=await serve(new Request('https://example.test/?lang=ja',{headers:{'Accept-Language':'en'}}),env);assert.equal(response.status,303);assert.ok(response.headers.get('set-cookie').startsWith('yamamizu_lang=ja;'));
+ response=await serve(new Request('https://example.test/',{headers:{'Accept-Language':'en',Cookie:'yamamizu_lang=ja'}}),env);assert.equal(response.status,200);
+ response=await serve(new Request('https://example.test/',{headers:{'Accept-Language':'ja,en;q=0.5'}}),env);assert.equal(response.status,200);
+});

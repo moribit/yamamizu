@@ -21,3 +21,5 @@ CSPはdefault-src 'none'、style/img/font self、script/connect none、base/form
 禁止する公開機能：管理画面、同期API、アカウント、ログイン、アップロード、コメント、フォーム、任意URL fetch、R2バケット公開、分析スクリプト。資格情報はGitへ保存しない。Cloudflare OAuthのローカル設定ファイルは読み取りやログ出力の対象にせず、Wrangler経由で使用する。
 
 SHA-256は変更検出と記事URLの識別に利用し、外部の安全性を証明する署名とは扱わない。GCや運用者の誤操作、ソース側に掲載された誤情報、Cloudflare自体の障害は完全には防げない。日付・料金は公式への確認導線と確認日で補う。
+
+言語の自動選択はAccept-Languageを使用します。手動で選んだ日本語・英語だけをyamamizu_lang機能用Cookie（Secure / HttpOnly / SameSite=Lax、最長1年）で保存します。識別子・行動履歴は保存せず、Cookieを削除するとブラウザの言語設定に戻ります。

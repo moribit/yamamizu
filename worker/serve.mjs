@@ -1,3 +1,4 @@
+import {negotiate} from './language.mjs';
 import { readObject, validPointer, renderedName } from './sync.mjs';
 export const security = {
  'Content-Security-Policy':"default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; script-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
@@ -20,6 +21,13 @@ export async function serve(request,env,ctx,renderRevision) {
   const url=new URL(request.url),path=url.pathname;
   const localPath=path.startsWith('/en/')?(path==='/en/'?'/':path.slice(3)):path;
   if(path.includes('%') || path.includes('\\') || path.includes('//')) return protect(new Response('Not found',{status:404}),request,env);
+  const language=negotiate(request,url);
+  if(language){
+    const response=await protect(new Response(null,{status:language.status,headers:{Location:language.url.href,'Cache-Control':'private, no-store',Vary:'Accept-Language, Cookie'}}),request,env);
+    if(language.choice)response.headers.set('Set-Cookie',`yamamizu_lang=${language.choice}; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax`);
+    return response;
+  }
+
   try {
     const name=renderedName(path);
     if(name && env.CONTENT) {

@@ -192,8 +192,8 @@
     "en": "Rights and privacy"
   },
   {
-    "ja": "ソースコードはMITライセンスです。第三者の著作物には適用しません。トラッキング、広告、Cookie、閲覧者入力フォームは設けていません。Cloudflareは通信の提供に必要なログを処理する場合があります。",
-    "en": "The source code is MIT licensed. This does not apply to third-party works or the supplied photograph. No advertising, tracking scripts, cookies or visitor input forms are included. Cloudflare may process logs necessary to provide the service."
+    "ja": "ソースコードはMITライセンスです。第三者の著作物には適用しません。広告・トラッキング・閲覧者入力フォームは設けていません。言語選択を保存する機能用Cookieのみ使用します。Cloudflareは通信の提供に必要なログを処理する場合があります。",
+    "en": "The source code is MIT licensed. This does not apply to third-party works or the supplied photograph. No advertising, tracking scripts or visitor input forms are included. A functional cookie remembers your language choice. Cloudflare may process logs necessary to provide the service."
   },
   {
     "ja": "Googleマップを開く ↗",

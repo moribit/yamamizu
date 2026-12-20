@@ -36,7 +36,7 @@ pub fn english(a: A, html: []const u8, index: usize, ja_path: []const u8, page_n
             var tag = raw;
             if (std.mem.startsWith(u8, raw, "<a class=\"language\"")) {
                 const closing = (std.mem.indexOfPos(u8, html, end, "</a>") orelse return error.InvalidGeneratedHtml) + 4;
-                try out.appendSlice(a, try std.fmt.allocPrint(a, "<a class=\"language\" href=\"{s}\" lang=\"ja\" hreflang=\"ja\">日本語</a>", .{ja_path}));
+                try out.appendSlice(a, try std.fmt.allocPrint(a, "<a class=\"language\" href=\"{s}?lang=ja\" lang=\"ja\" hreflang=\"ja\">日本語</a>", .{ja_path}));
                 i = closing;
                 continue;
             }

@@ -75,3 +75,5 @@ FreeのCron CPU上限は10msです。ローカルの参考値を本番CPU実測�
 ## ライセンス
 
 Yamamizuのソースと独自SVGはMIT。Akamataはvendor内のMITライセンスを維持します。公式ブログや他者の著作物には本リポジトリのMITを適用しません。
+
+言語の自動選択はAccept-Languageを使用します。手動で選んだ日本語・英語だけをyamamizu_lang機能用Cookie（Secure / HttpOnly / SameSite=Lax、最長1年）で保存します。識別子・行動履歴は保存せず、Cookieを削除するとブラウザの言語設定に戻ります。
