@@ -31,6 +31,7 @@ jobs:
       - run: npm run test:r2
       - run: npx --no-install wrangler deploy --dry-run --outdir artifacts/worker
       - run: npx --no-install playwright install --with-deps chromium
+      - run: sudo apt-get install --no-install-recommends -y fonts-noto-cjk
       - name: Browser and Lighthouse checks
         run: |
           npx --no-install wrangler dev --local --ip 127.0.0.1 --port 8787 > /tmp/yamamizu-dev.log 2>&1 &

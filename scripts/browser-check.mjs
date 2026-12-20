@@ -1,7 +1,5 @@
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
-import {createRequire} from 'node:module';
-const require=createRequire(import.meta.url);
-const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||require.resolve('playwright'));
+import {chromium} from 'playwright';
 const {paths}=await import('./routes.mjs');
 const base=process.env.TEST_URL||'http://127.0.0.1:8787';
 await mkdir('artifacts/screenshots',{recursive:true});
