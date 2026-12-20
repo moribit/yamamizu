@@ -5,7 +5,7 @@ const feed = @import("feed.zig");
 const data = @import("content");
 const A = std.mem.Allocator;
 const Pair = struct { ja: []const u8, en: []const u8 };
-const english_titles = [_][]const u8{ "Higashi Village museum guide", "About the museum", "Plan your visit", "Exhibitions", "Nature of Yanbaru", "History and daily life", "Animals at the museum", "Facilities", "Museum journal", "Access", "About this website", "Museum guide", "Page not found" };
+const english_titles = [_][]const u8{ "Higashi Museum", "About the museum", "Plan your visit", "Exhibitions", "Nature of Yanbaru", "History and daily life", "Animals at the museum", "Facilities", "Museum journal", "Access", "About this website", "Museum guide", "Page not found" };
 fn replace(a: A, s: []const u8, old: []const u8, new: []const u8) ![]const u8 {
     return std.mem.replaceOwned(u8, a, s, old, new);
 }
