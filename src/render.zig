@@ -101,7 +101,7 @@ pub fn page(a: A, index: usize, articles: []const feed.Article, synced: ?[]const
     try add(a, &out, "</nav>");
     const language_link = try p(a, "<a class=\"language\" href=\"/en{s}?lang=en\" lang=\"en\" hreflang=\"en\">EN</a>", .{if (index == 12) "/" else path});
     try add(a, &out, language_link);
-    try add(a, &out, "<details class=\"mobile-menu\"><summary aria-label=\"メニューを開閉\" aria-controls=\"mobile-navigation\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\"><path class=\"menu-lines\" d=\"M3 6h18M3 12h18M3 18h18\"/><path class=\"menu-close\" d=\"m5 5 14 14M19 5 5 19\"/></svg></summary><nav id=\"mobile-navigation\" aria-label=\"モバイルナビゲーション\">");
+    try add(a, &out, "<details class=\"mobile-menu\"><summary aria-label=\"メニューを開閉\" aria-controls=\"mobile-navigation\"><span class=\"menu-icon\" aria-hidden=\"true\"></span></summary><nav id=\"mobile-navigation\" aria-label=\"モバイルナビゲーション\">");
     try add(a, &out, navigation_links);
     try add(a, &out, language_link);
     try add(a, &out, "</nav></details></header>");
