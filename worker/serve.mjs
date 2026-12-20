@@ -1,4 +1,4 @@
-import { readObject, validPointer } from './sync.mjs';
+import { readObject, validPointer, renderedName } from './sync.mjs';
 export const security = {
  'Content-Security-Policy':"default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; script-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
  'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=()',
@@ -14,16 +14,17 @@ export async function protect(response, request, env) {
   if(request.method==='HEAD') await response.body?.cancel();
   return new Response(request.method==='HEAD'?null:response.body,{status:response.status,headers});
 }
-const dynamic = path => path==='/'?'home.html':path==='/journal'?'journal/index.html':/^\/journal\/page\/[2-6]$/.test(path)?`journal/page/${path.split('/').at(-1)}.html`:null;
-export async function serve(request,env,ctx) {
+
+export async function serve(request,env,ctx,renderRevision) {
   if(!['GET','HEAD'].includes(request.method)) return protect(new Response('Method not allowed',{status:405,headers:{Allow:'GET, HEAD'}}),request,env);
   const url=new URL(request.url),path=url.pathname;
+  const localPath=path.startsWith('/en/')?(path==='/en/'?'/':path.slice(3)):path;
   if(path.includes('%') || path.includes('\\') || path.includes('//')) return protect(new Response('Not found',{status:404}),request,env);
   try {
-    const name=dynamic(path);
+    const name=renderedName(path);
     if(name && env.CONTENT) {
       const pointer=await readObject(env.CONTENT,'current.json',16384);
-      if(pointer) {
+      if(pointer && (!renderRevision || pointer.value.render_revision===renderRevision)) {
         if(!validPointer(pointer.value)) throw new Error('InvalidPointer');
         const cache = typeof caches !== 'undefined' && ctx ? caches.default : null;
         // Cache by immutable snapshot ID. current.json is always read first,
@@ -48,10 +49,10 @@ export async function serve(request,env,ctx) {
           return protect(response,request,env);
         }
         // Missing page 2+ must be a 404, never an older static list.
-        if(/^\/journal\/page\//.test(path)) return await notFound(request,env);
+        if(/^\/journal\/page\//.test(localPath)) return await notFound(request,env);
       }
     }
-    if(/^\/journal\/[a-f0-9]{64}$/.test(path)) {
+    if(/^\/journal\/[a-f0-9]{64}$/.test(localPath)) {
       const pointer=await readObject(env.CONTENT,'current.json',16384);
       if(pointer && validPointer(pointer.value)) {
         const articles=await readObject(env.CONTENT,`snapshots/${pointer.value.id}/articles.json`,256*1024);
@@ -59,7 +60,7 @@ export async function serve(request,env,ctx) {
         if(article && /^https:\/\/yamamizuh\.hatenablog\.com\/entry\/[a-zA-Z0-9_/-]+$/.test(article.source_url)) return protect(new Response(null,{status:302,headers:{Location:article.source_url,'Cache-Control':'no-store'}}),request,env);
       }
     }
-    if(path==='/' || /^\/(about|visit|exhibitions(?:\/(nature|history|animals))?|facilities|journal|access|about-this-site)$/.test(path) || path==='/en/' || /^\/journal\/page\/[2-6]$/.test(path) || /^\/(css\/site\.[a-f0-9]{12}\.css|images\/landscape\.[a-f0-9]{12}\.svg|images\/museum(?:-small)?\.[a-f0-9]{12}\.webp|favicon\.svg|robots\.txt|sitemap\.xml|site\.jsonld)$/.test(path)) {
+    if(localPath==='/' || /^\/(about|visit|exhibitions(?:\/(nature|history|animals))?|facilities|journal|access|about-this-site)$/.test(localPath) || /^\/journal\/page\/[2-6]$/.test(localPath) || /^\/(css\/site\.[a-f0-9]{12}\.css|images\/landscape\.[a-f0-9]{12}\.svg|images\/museum(?:-small)?\.[a-f0-9]{12}\.webp|favicon\.svg|robots\.txt|sitemap\.xml|site\.jsonld)$/.test(path)) {
       const clean=new URL(request.url);clean.search='';
       if(!/\.[a-z]+$/.test(path)) clean.pathname=(path==='/'?'':path.replace(/\/$/,''))+'/index.html';
       const response=await env.ASSETS.fetch(new Request(clean,{method:request.method}));
@@ -69,8 +70,8 @@ export async function serve(request,env,ctx) {
   } catch(error) {
     console.error(JSON.stringify({event:'serve',status:'storage_error',error:error.message}));
     // On a storage outage the generated base pages still work. No network feed fetch.
-    if(path==='/' || path==='/journal') {
-      const response=await env.ASSETS.fetch(new Request(new URL(path==='/'?'/index.html':'/journal/index.html',request.url),{method:request.method}));
+    if(localPath==='/' || localPath==='/journal') {
+      const response=await env.ASSETS.fetch(new Request(new URL((path.startsWith('/en/')?'/en':'')+(localPath==='/'?'/index.html':'/journal/index.html'),request.url),{method:request.method}));
       return protect(response,request,env);
     }
     return protect(new Response('情報を読み込めません。時間をおいて再度お試しください。',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}}),request,env);

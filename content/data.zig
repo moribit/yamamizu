@@ -6,3 +6,4 @@ pub const sources = @embedFile("sources.json");
 pub const site = @embedFile("site.json");
 pub const initial = @embedFile("initial-journal.json");
 pub const exclusions = @embedFile("exclusions.json");
+pub const translations = @embedFile("en/translations.json");

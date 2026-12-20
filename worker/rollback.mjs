@@ -3,7 +3,7 @@ export async function rollback(bucket,id,now=Date.now()) {
   const current=await readObject(bucket,'current.json',16384);
   if(!current || !validPointer(current.value) || !current.value.history.includes(id)) throw Error('RollbackTargetNotRetained');
   const manifest=await readObject(bucket,`snapshots/${id}/manifest.json`,32768);
-  if(!manifest || manifest.value.id!==id || !Array.isArray(manifest.value.keys) || manifest.value.keys.length>8 || !/^[a-f0-9]{64}$/.test(manifest.value.fingerprint)) throw Error('MissingRollbackManifest');
+  if(!manifest || manifest.value.id!==id || !Array.isArray(manifest.value.keys) || manifest.value.keys.length>15 || !/^[a-f0-9]{64}$/.test(manifest.value.fingerprint)) throw Error('MissingRollbackManifest');
   for(const key of manifest.value.keys) {
     if(!key.startsWith(`snapshots/${id}/`) || key.includes('..')) throw Error('InvalidManifest');
     const object=await bucket.get(key);if(!object) throw Error('IncompleteRollback');await object.body.cancel();

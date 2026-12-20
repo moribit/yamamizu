@@ -89,7 +89,7 @@ test('pagination, cap, stable IDs, order and full_content fail closed',async()=>
  const app=await createWasm(module);
  const entries=Array.from({length:65},(_,i)=>`<entry><title>架空 ${i}</title><link href="https://yamamizuh.hatenablog.com/entry/${i}"/><updated>2026-12-${String(1+i%20).padStart(2,'0')}T00:00:00Z</updated></entry>`).join('');
  const result=app.sync({xml:`<feed xmlns="http://www.w3.org/2005/Atom">${entries}</feed>`,synced_at:'2026-12-20T00:00:00Z'});
- assert.equal(result.articles.length,60);assert.equal(result.pages.length,7);assert.ok(result.pages[1].html.includes('aria-current="page"'));
+ assert.equal(result.articles.length,60);assert.equal(result.pages.length,14);assert.ok(result.pages.find(p=>p.path==='/journal').html.includes('aria-current="page"'));
  assert.equal(result.articles[0].id,createHash('sha256').update(result.articles[0].source_url).digest('hex'));
  assert.throws(()=>app.sync({xml,synced_at:'2026-12-20T00:00:00Z',mode:'full_content'}),/FullContentNotAuthorized/);
 });
@@ -129,7 +129,7 @@ test('all generated pages have no browser JS, valid internal links, metadata and
  for(const path of paths) {
   const file=path==='/404'?'dist/404.html':`dist${path==='/'?'':path.replace(/\/$/,'')}/index.html`;
   const html=await readFile(file,'utf8');assert.ok(!/<script\b/.test(html));assert.ok(html.includes('<h1>'));assert.ok(html.includes('name="robots" content="noindex,nofollow"'));
-  assert.ok(html.includes(path==='/en/'?'<html lang="en">':'<html lang="ja">'));
+  assert.ok(html.includes(path.startsWith('/en/')?'<html lang="en">':'<html lang="ja">'));
   for(const [,href] of html.matchAll(/href="(\/[^"#?]*)"/g)) {
    if(paths.includes(href))continue;
    assert.ok(['/favicon.svg','/site.jsonld'].includes(href) || /^\/css\/site\.[a-f0-9]{12}\.css$/.test(href),`Broken internal link ${href}`);
@@ -143,4 +143,10 @@ test('rollback validates completeness and uses conditional pointer update',async
  const second=pointer(b).id;await rollback(b,first,now+2);
  assert.equal(pointer(b).id,first);assert.equal(pointer(b).history[0],second);assert.equal(pointer(b).etag,null);
  await assert.rejects(rollback(b,'00000000-0000-0000-0000-000000000000'));
+});
+
+test('new renderer serves current static pages until matching snapshot is published',async()=>{
+ const b=new Bucket();await sync(b);
+ const response=await serve(new Request('https://example.test/'),{CONTENT:b,ASSETS:assets},undefined,'new-renderer');
+ assert.equal(response.status,200);assert.ok(!(await response.text()).includes('森 &amp; 川'));
 });

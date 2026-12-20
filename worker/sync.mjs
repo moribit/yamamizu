@@ -1,6 +1,10 @@
 import { createWasm } from './wasm.mjs';
 export const FEED = 'https://yamamizuh.hatenablog.com/feed';
 const LIMIT = 1024 * 1024;
+export function renderedName(path) {
+ const en=path.startsWith('/en/'),local=en?(path==='/en/'?'/':path.slice(3)):path,prefix=en?'en/':'';
+ return local==='/'?prefix+'home.html':local==='/journal'?prefix+'journal/index.html':/^\/journal\/page\/[2-6]$/.test(local)?prefix+`journal/page/${local.split('/').at(-1)}.html`:null;
+}
 export async function boundedText(response, max = LIMIT) {
   const length = response.headers.get('content-length');
   if(length && (!/^\d+$/.test(length) || Number(length)>max)) { await response.body?.cancel(); throw new Error('ResponseTooLarge'); }
@@ -71,7 +75,7 @@ export async function synchronize({ bucket, module, excluded = [], fetcher = fet
         // Sequential writes remain below six simultaneous connections.
         await write(prefix+'articles.json',JSON.stringify(result.articles),'application/json');
         for(const page of result.pages) {
-          const key=page.path==='/'?'home.html':page.path==='/journal'?'journal/index.html':`journal/page/${page.path.split('/').at(-1)}.html`;
+          const key=renderedName(page.path);if(!key)throw Error('InvalidRenderedPath');
           await write(prefix+'rendered/'+key,page.html,'text/html; charset=utf-8');
         }
         await write(prefix+'manifest.json',JSON.stringify({id:next.id,created_at:synced_at,keys:[...created],fingerprint:result.fingerprint}),'application/json');

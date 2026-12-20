@@ -12,11 +12,11 @@ fn handler(comptime index: usize) fn (*Context) anyerror!void {
         fn call(c: *Context) anyerror!void {
             if (index == 12) c.status(404);
             try c.header("x-content-type-options", "nosniff");
-            try seedPage(c, index, 1);
+            try seedPage(c, index, 1, false);
         }
     }.call;
 }
-fn seedPage(c: *Context, index: usize, page_number: usize) anyerror!void {
+fn seedPage(c: *Context, index: usize, page_number: usize, english: bool) anyerror!void {
     const data = @import("content");
     const seed = try std.json.parseFromSlice([]feed.Article, c.arena, data.initial, .{ .ignore_unknown_fields = true });
     const excluded = try std.json.parseFromSlice([][]const u8, c.arena, data.exclusions, .{});
@@ -34,20 +34,37 @@ fn seedPage(c: *Context, index: usize, page_number: usize) anyerror!void {
         try c.html(try render.page(c.arena, 12, &.{}, null, 1));
         return;
     }
-    try c.html(try render.page(c.arena, index, articles.items, null, page_number));
+    try c.html(if (english) try render.englishPage(c.arena, index, articles.items, null, page_number) else try render.page(c.arena, index, articles.items, null, page_number));
 }
 fn journalPage(c: *Context, number: ak.Path(usize, "number")) anyerror!void {
-    try seedPage(c, 8, number.value);
+    try seedPage(c, 8, number.value, false);
 }
 fn route(comptime path: []const u8, comptime index: usize) @TypeOf(ak.endpoint(.{ .method = .GET, .path = path, .handler = handler(index), .fallback = .internal_server_error })) {
     return ak.endpoint(.{ .method = .GET, .path = path, .handler = handler(index), .fallback = .internal_server_error });
 }
+fn englishHandler(comptime index: usize) fn (*Context) anyerror!void {
+    return struct {
+        fn call(c: *Context) anyerror!void {
+            try seedPage(c, index, 1, true);
+        }
+    }.call;
+}
+fn enRoute(comptime path: []const u8, comptime index: usize) @TypeOf(ak.endpoint(.{ .method = .GET, .path = path, .handler = englishHandler(index), .fallback = .internal_server_error })) {
+    return ak.endpoint(.{ .method = .GET, .path = path, .handler = englishHandler(index), .fallback = .internal_server_error });
+}
+fn englishJournal(c: *Context, number: ak.Path(usize, "number")) anyerror!void {
+    try seedPage(c, 8, number.value, true);
+}
 const App = ak.App(.{ .State = State, .routes = .{
-    route("/", 0),                    route("/about", 1),                                                                                                            route("/visit", 2),
-    route("/exhibitions", 3),         route("/exhibitions/nature", 4),                                                                                               route("/exhibitions/history", 5),
-    route("/exhibitions/animals", 6), route("/facilities", 7),                                                                                                       route("/journal", 8),
-    route("/access", 9),              route("/about-this-site", 10),                                                                                                 route("/en/", 11),
-    route("/404", 12),                ak.endpoint(.{ .method = .GET, .path = "/journal/page/:number", .handler = journalPage, .fallback = .internal_server_error }),
+    route("/", 0),                                                                                                                       route("/about", 1),                    route("/visit", 2),
+    route("/exhibitions", 3),                                                                                                            route("/exhibitions/nature", 4),       route("/exhibitions/history", 5),
+    route("/exhibitions/animals", 6),                                                                                                    route("/facilities", 7),               route("/journal", 8),
+    route("/access", 9),                                                                                                                 route("/about-this-site", 10),         enRoute("/en/", 0),
+    enRoute("/en/about", 1),                                                                                                             enRoute("/en/visit", 2),               enRoute("/en/exhibitions", 3),
+    enRoute("/en/exhibitions/nature", 4),                                                                                                enRoute("/en/exhibitions/history", 5), enRoute("/en/exhibitions/animals", 6),
+    enRoute("/en/facilities", 7),                                                                                                        enRoute("/en/journal", 8),             enRoute("/en/access", 9),
+    enRoute("/en/about-this-site", 10),                                                                                                  route("/404", 12),                     ak.endpoint(.{ .method = .GET, .path = "/journal/page/:number", .handler = journalPage, .fallback = .internal_server_error }),
+    ak.endpoint(.{ .method = .GET, .path = "/en/journal/page/:number", .handler = englishJournal, .fallback = .internal_server_error }),
 } });
 var app: App = undefined;
 var initialized = false;
@@ -75,13 +92,15 @@ fn synchronize(a: std.mem.Allocator, bytes: []const u8) ![]const u8 {
     const articles = try feed.merge(a, fresh, input.previous, input.excluded);
     const article_json = try std.json.Stringify.valueAlloc(a, articles, .{});
     const data = @import("content");
-    const revision = try std.fmt.allocPrint(a, "{s}{s}{s}{s}{s}{s}{s}{s}{s}{s}{s}", .{ article_json, @embedFile("render.zig"), data.museum, data.exhibitions, data.facilities, data.site, data.sources, @import("assets").css, @import("assets").landscape, @import("assets").photo, @import("assets").photo_small });
+    const revision = try std.fmt.allocPrint(a, "{s}{s}{s}{s}{s}{s}{s}{s}{s}{s}{s}{s}{s}", .{ article_json, @embedFile("render.zig"), data.museum, data.exhibitions, data.facilities, data.site, data.sources, @import("assets").css, @import("assets").landscape, @import("assets").photo, @import("assets").photo_small, data.translations, @embedFile("localize.zig") });
     const fingerprint = try feed.hash(a, revision);
     if (input.previous_fingerprint) |previous| if (std.mem.eql(u8, previous, fingerprint)) return std.json.Stringify.valueAlloc(a, .{ .articles = articles, .pages = @as([]const Page, &.{}), .fingerprint = fingerprint }, .{});
     var pages: std.ArrayList(Page) = .empty;
     try pages.append(a, .{ .path = "/", .html = try render.page(a, 0, articles, input.synced_at, 1) });
+    try pages.append(a, .{ .path = "/en/", .html = try render.englishPage(a, 0, articles, input.synced_at, 1) });
     const count = @max(1, (articles.len + 9) / 10);
     for (1..count + 1) |n| try pages.append(a, .{ .path = if (n == 1) "/journal" else try std.fmt.allocPrint(a, "/journal/page/{d}", .{n}), .html = try render.page(a, 8, articles, input.synced_at, n) });
+    for (1..count + 1) |n| try pages.append(a, .{ .path = if (n == 1) "/en/journal" else try std.fmt.allocPrint(a, "/en/journal/page/{d}", .{n}), .html = try render.englishPage(a, 8, articles, input.synced_at, n) });
     return std.json.Stringify.valueAlloc(a, .{ .articles = articles, .pages = pages.items, .fingerprint = fingerprint }, .{});
 }
 export fn sync_feed(ptr: usize, len: usize) i32 {

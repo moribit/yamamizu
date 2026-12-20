@@ -11,7 +11,7 @@ export class R2S3 {
   Object.assign(this,{account,bucket,accessKey,secretKey,fetcher});
  }
  async request(method,key='',{body='',headers={},query={}}={}) {
-  if(key && !/^(current\.json|snapshots\/[a-f0-9-]{36}\/(articles\.json|manifest\.json|rendered\/(home\.html|journal\/index\.html|journal\/page\/[2-6]\.html)))$/.test(key))throw Error('InvalidR2Key');
+  if(key && !/^(current\.json|snapshots\/[a-f0-9-]{36}\/(articles\.json|manifest\.json|rendered\/(?:en\/)?(home\.html|journal\/index\.html|journal\/page\/[2-6]\.html)))$/.test(key))throw Error('InvalidR2Key');
   const host=`${this.account}.r2.cloudflarestorage.com`,path='/'+this.bucket+'/'+key.split('/').map(encode).join('/');
   const search=Object.entries(query).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>`${encode(k)}=${encode(String(v))}`).join('&');
   const date=new Date().toISOString().replace(/[:-]|\.\d{3}/g,''),day=date.slice(0,8),payload=digest(body);
