@@ -1,0 +1,10 @@
+{
+  "source_url": null,
+  "verified_at": "2026-12-20",
+  "rights_status": "user_authorized_for_site",
+  "notes": "ユーザーが会話に添付し、トップ画像として掲載・デプロイするよう明示指示。撮影者・撮影日は未確認。写真はMITライセンスの対象外。構図を変えずWebP化、モバイル用に750px版を作成。",
+  "files": [
+    "public/images/museum.webp",
+    "public/images/museum-small.webp"
+  ]
+}

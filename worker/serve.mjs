@@ -9,7 +9,7 @@ export async function protect(response, request, env) {
   if(env.PRODUCTION!=='true') headers.set('X-Robots-Tag','noindex, nofollow');
   if(env.PRODUCTION==='true' && env.HSTS==='true' && new URL(request.url).protocol==='https:') headers.set('Strict-Transport-Security','max-age=31536000');
   if(!headers.has('Cache-Control')) headers.set('Cache-Control',response.status>=400?'no-store':'public, max-age=0, must-revalidate');
-  if(/^\/(css\/site\.[a-f0-9]{12}\.css|images\/landscape\.[a-f0-9]{12}\.svg)$/.test(new URL(request.url).pathname) && response.status===200) headers.set('Cache-Control','public, max-age=31536000, immutable');
+  if(/^\/(css\/site\.[a-f0-9]{12}\.css|images\/landscape\.[a-f0-9]{12}\.svg|images\/museum(?:-small)?\.[a-f0-9]{12}\.webp)$/.test(new URL(request.url).pathname) && response.status===200) headers.set('Cache-Control','public, max-age=31536000, immutable');
   headers.delete('set-cookie');
   if(request.method==='HEAD') await response.body?.cancel();
   return new Response(request.method==='HEAD'?null:response.body,{status:response.status,headers});
@@ -59,7 +59,7 @@ export async function serve(request,env,ctx) {
         if(article && /^https:\/\/yamamizuh\.hatenablog\.com\/entry\/[a-zA-Z0-9_/-]+$/.test(article.source_url)) return protect(new Response(null,{status:302,headers:{Location:article.source_url,'Cache-Control':'no-store'}}),request,env);
       }
     }
-    if(path==='/' || /^\/(about|visit|exhibitions(?:\/(nature|history|animals))?|facilities|journal|access|about-this-site)$/.test(path) || path==='/en/' || /^\/journal\/page\/[2-6]$/.test(path) || /^\/(css\/site\.[a-f0-9]{12}\.css|images\/landscape\.[a-f0-9]{12}\.svg|favicon\.svg|robots\.txt|sitemap\.xml|site\.jsonld)$/.test(path)) {
+    if(path==='/' || /^\/(about|visit|exhibitions(?:\/(nature|history|animals))?|facilities|journal|access|about-this-site)$/.test(path) || path==='/en/' || /^\/journal\/page\/[2-6]$/.test(path) || /^\/(css\/site\.[a-f0-9]{12}\.css|images\/landscape\.[a-f0-9]{12}\.svg|images\/museum(?:-small)?\.[a-f0-9]{12}\.webp|favicon\.svg|robots\.txt|sitemap\.xml|site\.jsonld)$/.test(path)) {
       const clean=new URL(request.url);clean.search='';
       if(!/\.[a-z]+$/.test(path)) clean.pathname=(path==='/'?'':path.replace(/\/$/,''))+'/index.html';
       const response=await env.ASSETS.fetch(new Request(clean,{method:request.method}));

@@ -75,7 +75,7 @@ fn synchronize(a: std.mem.Allocator, bytes: []const u8) ![]const u8 {
     const articles = try feed.merge(a, fresh, input.previous, input.excluded);
     const article_json = try std.json.Stringify.valueAlloc(a, articles, .{});
     const data = @import("content");
-    const revision = try std.fmt.allocPrint(a, "{s}{s}{s}{s}{s}{s}{s}{s}{s}", .{ article_json, @embedFile("render.zig"), data.museum, data.exhibitions, data.facilities, data.site, data.sources, @import("assets").css, @import("assets").landscape });
+    const revision = try std.fmt.allocPrint(a, "{s}{s}{s}{s}{s}{s}{s}{s}{s}{s}{s}", .{ article_json, @embedFile("render.zig"), data.museum, data.exhibitions, data.facilities, data.site, data.sources, @import("assets").css, @import("assets").landscape, @import("assets").photo, @import("assets").photo_small });
     const fingerprint = try feed.hash(a, revision);
     if (input.previous_fingerprint) |previous| if (std.mem.eql(u8, previous, fingerprint)) return std.json.Stringify.valueAlloc(a, .{ .articles = articles, .pages = @as([]const Page, &.{}), .fingerprint = fingerprint }, .{});
     var pages: std.ArrayList(Page) = .empty;

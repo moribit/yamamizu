@@ -13,7 +13,7 @@ await writeFile('zig-out/build-meta.json',JSON.stringify({revision:createHash('s
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist', { recursive: true });
 await cp('public', 'dist', { recursive: true });
-for (const [source,stem,extension] of [['public/css/site.css','css/site','css'],['public/images/landscape.svg','images/landscape','svg']]) {
+for (const [source,stem,extension] of [['public/css/site.css','css/site','css'],['public/images/landscape.svg','images/landscape','svg'],['public/images/museum.webp','images/museum','webp'],['public/images/museum-small.webp','images/museum-small','webp']]) {
   const bytes=await readFile(source),digest=createHash('sha256').update(bytes).digest('hex').slice(0,12);
   await writeFile(`dist/${stem}.${digest}.${extension}`,bytes);
   await rm(`dist/${stem}.${extension}`);

@@ -17,6 +17,14 @@ pub fn build(b: *std.Build) void {
     const svg_hex = std.fmt.bytesToHex(svg_digest, .lower);
     assets.addOption([]const u8, "css", b.fmt("/css/site.{s}.css", .{css_hex[0..12]}));
     assets.addOption([]const u8, "landscape", b.fmt("/images/landscape.{s}.svg", .{svg_hex[0..12]}));
+    var photo_digest: [32]u8 = undefined;
+    var small_digest: [32]u8 = undefined;
+    std.crypto.hash.sha2.Sha256.hash(@embedFile("public/images/museum.webp"), &photo_digest, .{});
+    std.crypto.hash.sha2.Sha256.hash(@embedFile("public/images/museum-small.webp"), &small_digest, .{});
+    const photo_hex = std.fmt.bytesToHex(photo_digest, .lower);
+    const small_hex = std.fmt.bytesToHex(small_digest, .lower);
+    assets.addOption([]const u8, "photo", b.fmt("/images/museum.{s}.webp", .{photo_hex[0..12]}));
+    assets.addOption([]const u8, "photo_small", b.fmt("/images/museum-small.{s}.webp", .{small_hex[0..12]}));
     const content = b.createModule(.{ .root_source_file = b.path("content/data.zig") });
     const exe = b.addExecutable(.{ .name = "yamamizu", .root_module = b.createModule(.{
         .root_source_file = b.path("src/main.zig"),

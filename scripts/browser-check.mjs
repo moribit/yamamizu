@@ -25,7 +25,12 @@ try {
   if(width===320) {
    await page.goto(base+'/');await page.evaluate(()=>{document.documentElement.style.fontSize='200%';});
    if(await page.evaluate(()=>parseFloat(getComputedStyle(document.documentElement).fontSize))<30) throw Error('Text enlargement was not applied');
-   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)) throw Error('200% text overflow');
+   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)) {
+    await page.screenshot({path:'artifacts/screenshots/text-200-overflow.png',fullPage:true});
+    const elements=await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(el=>el.getBoundingClientRect().right>innerWidth).slice(0,12).map(el=>({tag:el.tagName,class:el.className,text:el.textContent.slice(0,70)})));
+    throw Error('200% text overflow: '+JSON.stringify(elements));
+   }
+   await page.screenshot({path:'artifacts/screenshots/text-200-320.png',fullPage:true});
   }
   await context.close();
  }
