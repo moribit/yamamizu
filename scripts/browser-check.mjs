@@ -34,6 +34,14 @@ try {
   }
   await context.close();
  }
+ const languagePage=await browser.newPage({javaScriptEnabled:false});
+ await languagePage.goto(base+'/');
+ await languagePage.getByRole('link',{name:'EN',exact:true}).click();
+ await languagePage.waitForURL(base+'/en/');
+ if(await languagePage.locator('html').getAttribute('lang')!=='en') throw Error('English switch failed');
+ await languagePage.getByRole('link',{name:'日本語',exact:true}).click();
+ await languagePage.waitForURL(base+'/');
+ if(await languagePage.locator('html').getAttribute('lang')!=='ja') throw Error('Japanese return failed');
  const page=await browser.newPage();const response=await page.goto(base+'/missing-page');if(response.status()!==404)throw Error('404 response');
  await writeFile('artifacts/browser-results.json',JSON.stringify(results,null,2));
  console.log(`${results.length} page/viewport checks passed; screenshots in artifacts/screenshots`);
