@@ -22,6 +22,7 @@ fn p(a: A, comptime fmt: []const u8, args: anytype) ![]const u8 {
 fn add(a: A, out: *std.ArrayList(u8), s: []const u8) !void {
     try out.appendSlice(a, s);
 }
+const navigation_links = "<a href=\"/about\">博物館について</a><a href=\"/exhibitions\">展示案内</a><a href=\"/visit\">来館案内</a><a href=\"/journal\">博物館だより</a><a href=\"/access\">アクセス</a>";
 pub const notice = "本サイトは、地域有志のMimocが制作・運営する非公式情報サイトです。博物館および東村役場が運営する公式Webサイトではありません。最新の公式情報は、公式ブログまたは東村役場の案内をご確認ください。";
 fn info(a: A, m: Museum) ![]const u8 {
     return p(a, "<div class=\"visit-grid\"><div><span class=\"label\">開館時間</span><p class=\"hours\">{s}</p><p>最終入館 {s}</p></div><div><span class=\"label\">休館日</span><p>{s}</p></div><div><span class=\"label\">入館料</span><p>{s}</p><a href=\"/visit\">料金の詳細を見る <span aria-hidden=\"true\">↗</span></a></div></div><p class=\"fine\">臨時休館・展示変更の場合があります。お出かけ前に公式ブログまたはお電話でご確認ください。</p>", .{ try e(a, m.hours), try e(a, m.last_entry), try e(a, m.closed), try e(a, m.fees) });
@@ -51,6 +52,7 @@ fn journal(a: A, articles: []const feed.Article, synced: ?[]const u8, current_pa
             const url = if (n == 1) "/journal" else try p(a, "/journal/page/{d}", .{n});
             try add(a, &out, try p(a, "<a href=\"{s}\"{s}>{d}</a>", .{ url, if (n == current_page) " aria-current=\"page\"" else "", n }));
         }
+        try add(a, &out, navigation_links);
         try add(a, &out, "</nav>");
     }
     if (synced) |date| try add(a, &out, try p(a, "<p class=\"fine\">最終内容同期：<time datetime=\"{s}\">{s}</time>（UTC）<br>取得障害時は最後に正常取得した情報を表示します。公式ブログで最新情報をご確認ください。</p>", .{ try e(a, date), try e(a, date) }));
@@ -95,10 +97,14 @@ pub fn page(a: A, index: usize, articles: []const feed.Article, synced: ?[]const
     var out: std.ArrayList(u8) = .empty;
     try add(a, &out, try p(a, "<!doctype html><html lang=\"{s}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>{s} | 山と水の生活博物館・非公式案内</title><meta name=\"description\" content=\"{s}\"><meta name=\"robots\" content=\"{s}\"><link rel=\"canonical\" href=\"{s}\"><meta property=\"og:title\" content=\"{s} | 非公式案内\"><meta property=\"og:description\" content=\"{s}\"><meta property=\"og:type\" content=\"website\"><meta property=\"og:url\" content=\"{s}\"><meta property=\"og:locale\" content=\"{s}\"><link rel=\"alternate\" type=\"application/ld+json\" href=\"/site.jsonld\"><link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\"><link rel=\"stylesheet\" href=\"{s}\">", .{ if (en) "en" else "ja", try e(a, title), description, if (site.production) "index,follow" else "noindex,nofollow", try e(a, canonical), try e(a, title), description, try e(a, canonical), if (en) "en_US" else "ja_JP", assets.css }));
     if (index != 12) try add(a, &out, try p(a, "<link rel=\"alternate\" hreflang=\"ja\" href=\"{s}{s}\"><link rel=\"alternate\" hreflang=\"en\" href=\"{s}/en{s}\"><link rel=\"alternate\" hreflang=\"x-default\" href=\"{s}{s}\">", .{ site.origin, path, site.origin, path, site.origin, path }));
-    try add(a, &out, "</head><body itemscope itemtype=\"https://schema.org/WebSite\"><meta itemprop=\"name\" content=\"Yamamizu — 非公式博物館案内\"><meta itemprop=\"description\" content=\"Mimocが運営する地域有志の非公式情報サイト\"><a class=\"skip\" href=\"#main\">本文へ / Skip to content</a><header class=\"site-header wrap\" lang=\"ja\"><a class=\"brand\" href=\"/\"><svg viewBox=\"0 0 52 52\" width=\"46\" height=\"46\" aria-hidden=\"true\"><path d=\"M3 31 16 12 27 27 36 16 49 32M4 39q11-8 23 0t22 0M4 46q11-8 23 0t22 0\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg><span>東村立<span class=\"brand-title\">山と水の生活博物館</span><span class=\"brand-sub\">YAMAMIZU · COMMUNITY GUIDE</span></span></a><nav aria-label=\"メインナビゲーション\"><a href=\"/about\">博物館について</a><a href=\"/exhibitions\">展示案内</a><a href=\"/visit\">来館案内</a><a href=\"/journal\">博物館だより</a><a href=\"/access\">アクセス</a>");
+    try add(a, &out, "</head><body itemscope itemtype=\"https://schema.org/WebSite\"><meta itemprop=\"name\" content=\"Yamamizu — 非公式博物館案内\"><meta itemprop=\"description\" content=\"Mimocが運営する地域有志の非公式情報サイト\"><a class=\"skip\" href=\"#main\">本文へ / Skip to content</a><header class=\"site-header wrap\" lang=\"ja\"><a class=\"brand\" href=\"/\"><svg viewBox=\"0 0 52 52\" width=\"46\" height=\"46\" aria-hidden=\"true\"><path d=\"M3 31 16 12 27 27 36 16 49 32M4 39q11-8 23 0t22 0M4 46q11-8 23 0t22 0\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg><span>東村立<span class=\"brand-title\">山と水の生活博物館</span><span class=\"brand-sub\">YAMAMIZU · COMMUNITY GUIDE</span></span></a><nav class=\"desktop-nav\" aria-label=\"メインナビゲーション\">");
     try add(a, &out, "</nav>");
-    try add(a, &out, try p(a, "<a class=\"language\" href=\"/en{s}?lang=en\" lang=\"en\" hreflang=\"en\">EN</a>", .{if (index == 12) "/" else path}));
-    try add(a, &out, "</header>");
+    const language_link = try p(a, "<a class=\"language\" href=\"/en{s}?lang=en\" lang=\"en\" hreflang=\"en\">EN</a>", .{if (index == 12) "/" else path});
+    try add(a, &out, language_link);
+    try add(a, &out, "<details class=\"mobile-menu\"><summary aria-label=\"メニューを開閉\" aria-controls=\"mobile-navigation\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\"><path class=\"menu-lines\" d=\"M3 6h18M3 12h18M3 18h18\"/><path class=\"menu-close\" d=\"m5 5 14 14M19 5 5 19\"/></svg></summary><nav id=\"mobile-navigation\" aria-label=\"モバイルナビゲーション\">");
+    try add(a, &out, navigation_links);
+    try add(a, &out, language_link);
+    try add(a, &out, "</nav></details></header>");
     try add(a, &out, if (en) "<aside class=\"unofficial\"><div class=\"wrap\"><span>UNOFFICIAL GUIDE</span> A community website by Mimoc. <a href=\"/about-this-site\">About this website ↗</a></div></aside>" else "<aside class=\"unofficial\"><div class=\"wrap\"><span>非公式サイト</span> 地域有志による博物館の情報案内です。<a href=\"/about-this-site\">このサイトについて ↗</a></div></aside>");
     try add(a, &out, "<main id=\"main\" tabindex=\"-1\">");
     if (home) {
