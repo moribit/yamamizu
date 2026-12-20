@@ -1,30 +1,46 @@
-# 実装・検証報告
+# 最終実装・公開報告
 
-2026-12-20の公開準備版。追加指示によりGitHubリポジトリ作成・push・Cloudflareデプロイも作業範囲に含まれた。検証と公開操作の確定結果は本ファイルを更新する。
+確認日：2026-12-20。ユーザーの追加承認に基づきGitHub作成・push・Cloudflare公開を実施した。後続指示に従い、写真・Googleマップ・英語版の共通レイアウト・ブラウザ言語判定を追加。ブラウザによる表示検証はユーザー指定で省略し、表示確認はユーザーが行う。
 
-## 実装
+| 項目 | 結果 |
+|---|---|
+| 1. 実装 | 日本語・英語27経路。写真、開館・料金・展示・施設・アクセス・公式ブログ一覧・言語切替 |
+| 2. 構成 | Akamataで事前生成したStatic Assets、同期時のZig WASM、非公開R2、30分Cron、スナップショットCAS |
+| 3. 固定版 | Zig 0.17.1、Akamata v0.2.1 / 2714af09fb6c910581a8397c0cb69ebe6a4eccda。Wrangler 4.176.0をpackage-lockで固定 |
+| 4. Akamataの利用 | App、endpoint、Path、Context、HTML・ヘッダー・status、Workers HTTP ABI、request arena |
+| 5. 不足機能 | Cron、非同期fetch、R2条件付き公開ポインタをYamamizu側で補完。本体・Yakuの変更なし |
+| 6. JSグルー | worker/の6ファイル、306行 / 20,821 bytes。I/O、配信、WASM橋渡し、CAS、言語判定。任意のS3アダプターは別途60行。フロントエンドJSは0 |
+| 7. WASM | 1,874,234 bytes、gzip参考値 573,025 bytes。ReleaseSafe、線形メモリ上限64MiB |
+| 8. HTML・CSS | トップ 9,900 + CSS 12,376 = 22,276 bytes。gzip参考合計 6,895 bytes。写真は別に750px版85,702 / 1500px版355,124 bytes |
+| 9. 実フィード計測 | 295,054 bytes / 30記事、25回。Node壁時計中央値 6.08ms、p95 7.63ms。プロセスCPU中央値 9.89ms、p95 22.68ms。WASM線形メモリ 18,481,152 bytes。本番CPU・live heapとは異なる |
+| 10. テスト | ホスト単体3件、Node/WASM統合14件成功。CIでも実Miniflare R2の初回write・ETag CAS・304を確認 |
+| 11. セキュリティ | XSS、XXE、entity expansion、サイズ・深度・UTF-8・URL・日付、不正XML、R2失敗、競合、ロールバック、公開ヘッダー、経路、言語Cookieを検証 |
+| 12. Lighthouse | 未計測。ユーザー指定でブラウザ検証を省略。95/100等は目標であり達成値として報告しない |
+| 13. 費用 | リクエスト・R2量から月0 USDの範囲を見込む。本番CPUと他リソースの利用量は未計測。10ms Cronに適合する保証なし。Actions定期同期の代替実装あり |
+| 14. 出典 | content/sources.json。役場・公式ブログ・旧公式検索結果。設立年、詳しい沿革、公式英語名称、交通時刻、個別バリアフリー条件は未確認 |
+| 15. スクリーンショット | 最終版のスクリーンショットは未取得。ユーザーが表示確認するとの指示により省略。初期のCI表示検証は未完了のまま合格扱いしない |
+| 16. 残存事項 | 本番Cron CPUの実測、Free適合判断、旧公式の料金等の最終再確認、カスタムドメイン。全文転載は未実装・明示拒否 |
+| 17. ローカル | npm ci、zig build、zig build test、zig build dev。localhost:8787。Wranglerはローカル固定版を優先 |
+| 18. 公開 | 下記URLへデプロイ済み。独自ドメイン・検索公開は未設定、noindexプレビュー。手順はdeployment.md |
 
-Zig/Akamataによる固定ページ15経路、英語案内、創作SVG、レスポンシブCSS、公式ブログの30記事のリンク一覧、Atom同期、R2のバージョン付きsnapshot、ETag CAS、30分Cron、最大60件と除外設定、履歴3世代・GC、ロールバック、0KBフロントエンドJS、CSP等を実装。転載モードfull_contentは誤って有効化するとエラー。公開管理・同期API・ユーザー入力はない。
+## 公開結果
 
-使用版：Zig 0.17.1、Akamata v0.2.1（2714af09fb6c910581a8397c0cb69ebe6a4eccda）。Wranglerはpackage.json/lockに固定。AkamataのApp・endpoint・Path・Context・HTML/headers・Workers ABIを利用。本体の変更なし。不足するCron、非同期fetch、R2条件付き更新は小さなYamamizu側アダプターで補う。
+- サイト：https://yamamizu-preview.mimoc-maker.workers.dev/
+- 英語版：https://yamamizu-preview.mimoc-maker.workers.dev/en/
+- GitHub：https://github.com/moribit/yamamizu （public / main）
+- Worker：yamamizu-preview
+- R2：新規専用のyamamizu-content。バケット公開は行っていない。
+- 最終アプリ版：4b43fc14-5305-406f-a876-0d41c47e7a68
+- 公開CLIには端末のWrangler 4.120.0を使用。プロジェクトとCIは4.176.0。互換日付は2026-12-16。既存DNSや他のバケットは変更していない。
 
-WASMサイズ、HTML/CSS量、実フィードの時間・メモリはmeasurements-live.jsonに実測を保存。Cloudflare本番CPU、R2全体の費用、実ブラウザ/Lighthouseの結果と混同しない。JavaScriptの行数・バイト数と実デプロイ結果は最終検証で追記する。
+公開URLで200、内部JSON=404、POST=405、CSP等、CSS・写真の長期キャッシュ、写真の配信バイト一致、Googleマップリンク、日英の構成をHTTPで確認。実R2への初回snapshot、変更なしのETag CAS、更新snapshotの切り替えを運営者用のローカルCron経路から確認した。この経路は本番の公開HTTP APIではない。
 
-## 確認済み
+英語優先のAccept-Languageでは302で対応する/en/パスへ。明示的な日本語選択は303後に日本語を表示し、機能用Cookieで維持する。Secure・HttpOnly・SameSite=Lax、最長1年。識別子や閲覧履歴は保存しない。英語版の写真・構造・CSS・案内項目は共通テンプレートを使用し、ブログ記事自体は日本語のまま。
 
-- Zig WASMビルド・安全性チェックを維持したReleaseSafe。
-- ホスト単体テスト3件、Node/WASM統合テスト12件。XSS/XXE/サイズ/深度/UTF-8/URL/日付/公開モード、初回同期、304、更新、不正XML・R2失敗、競合、ロールバック、ヘッダー・経路・内部リンクを含む。
-- 実Atomを取得し30記事を解析。本文・写真を保存するフィールドなし。RSSも構造と件数のみ比較しAtomを選択。
-- Akamataの公開GitHubの現行mainと固定リリースを確認。vendorの138ファイルを検証。
-- Wrangler dry-runのWASM/JS/Static Assetsバンドル生成。
-- 専用の非公開R2バケットyamamizu-content、GitHub moribit/yamamizuを新規作成。Private vulnerability reportingを有効化。既存バケットは変更しない。
+## 権利・情報
 
-## 残る確認
+外観写真はユーザーが提供し掲載を明示指示したもの。写真はMITの対象外。公式ブログの本文・画像は保存・転載していない。実Atom/RSS本文は一時ファイルで構造と解析だけを検証し、Gitにはメタデータのみ保存した。旧公式は直接503のため、一部の料金・設備・休館細則は検索結果の取得済み情報。来館前の公式確認を案内している。
 
-Miniflareの実R2、Wranglerのローカル閲覧、6画面幅の実ブラウザ、キーボード・200%文字・スクリーンリーダー、Lighthouseと主要スクリーンショット、本番CronのCPU。ローカルの一般NodeプロセスではループバックやChromiumのMachサービスに実行制限があるため、CIにも再現スクリプトを用意している。未実行項目を合格と扱わない。
+## 運用資料
 
-施設の設立年・詳しい沿革・公式英語名称・現交通時刻・個別バリアフリー条件は未確認。旧公式の料金・駐車場・設備・休館細則は直接503のため検索結果経由。役場の簡略休館案内と公式告知の例外を区別し、開館中を自動断定しない。
-
-## 再実行
-
-`npm ci && zig build test && zig build dev`。表示はlocalhost:8787。実R2互換はnpm run test:r2、ブラウザはnpm run test:browser、計測はnpm run benchmark。Cloudflareへの操作はdocs/deployment.md。運営引き継ぎと障害対応はdocs/operations.md。
+architecture.md、security.md、content-policy.md、design.md、operations.md、deployment.md、research.md、performance.md、measurements-live.jsonを参照。GitHub Issuesで訂正を受け付け、Private vulnerability reportingを有効化済み。
