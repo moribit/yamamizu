@@ -57,6 +57,30 @@ fn journal(a: A, articles: []const feed.Article, synced: ?[]const u8, current_pa
     if (synced == null and articles.len > 0) try add(a, &out, "<p class=\"fine\">初期リンク一覧：2026-12-20に公式Atomフィードから取り込み。定期同期の開始前は、この確認時点の記事を表示します。</p>");
     return out.toOwnedSlice(a);
 }
+// Apply one policy to all external website links, including journal entries.
+fn externalLinks(a: A, html: []const u8, origin: []const u8) ![]const u8 {
+    var out: std.ArrayList(u8) = .empty;
+    var cursor: usize = 0;
+    while (std.mem.indexOfPos(u8, html, cursor, "<a ")) |start| {
+        const end = (std.mem.indexOfScalarPos(u8, html, start, '>') orelse return error.InvalidGeneratedHtml);
+        const tag = html[start..end];
+        try out.appendSlice(a, html[cursor..start]);
+        var external = false;
+        if (std.mem.indexOf(u8, tag, "href=\"")) |attribute| {
+            const value_start = attribute + 6;
+            const value_end = std.mem.indexOfScalarPos(u8, tag, value_start, '"') orelse return error.InvalidGeneratedHtml;
+            const url = tag[value_start..value_end];
+            const same_origin = std.mem.startsWith(u8, url, origin) and (url.len == origin.len or std.mem.indexOfScalar(u8, "/?#", url[origin.len]) != null);
+            external = (std.mem.startsWith(u8, url, "https://") or std.mem.startsWith(u8, url, "http://")) and !same_origin;
+        }
+        try out.appendSlice(a, tag);
+        if (external) try out.appendSlice(a, " target=\"_blank\" rel=\"noopener noreferrer\"");
+        try out.append(a, '>');
+        cursor = end + 1;
+    }
+    try out.appendSlice(a, html[cursor..]);
+    return out.toOwnedSlice(a);
+}
 pub fn page(a: A, index: usize, articles: []const feed.Article, synced: ?[]const u8, page_number: usize) ![]const u8 {
     const m = try json(Museum, a, data.museum);
     const ex = try json([]Exhibit, a, data.exhibitions);
@@ -132,7 +156,7 @@ pub fn page(a: A, index: usize, articles: []const feed.Article, synced: ?[]const
         try add(a, &out, "<aside class=\"source-note\"><p>情報確認日：2026-12-20。<a href=\"/about-this-site\">出典と確認上の注意</a>をご覧ください。ご来館前には公式の最新情報をご確認ください。</p></aside></div></div>");
     }
     try add(a, &out, try p(a, "</main><footer lang=\"ja\"><div class=\"wrap footer-grid\"><div><p class=\"footer-name\">東村立 山と水の生活博物館<span>非公式コミュニティガイド</span></p><p>{s}<br><a href=\"tel:{s}\">{s}</a>（博物館）</p></div><nav aria-label=\"フッター\"><a href=\"{s}\">Googleマップ ↗</a><a href=\"/facilities\">施設紹介</a><a href=\"/about-this-site\">このサイトについて・出典</a><a href=\"https://yamamizuh.hatenablog.com/\">公式ブログ ↗</a><a href=\"https://www.vill.higashi.okinawa.jp/\">東村役場 ↗</a></nav></div><div class=\"wrap footer-bottom\"><p>{s}</p><span>Yamamizu · Maintained by Mimoc</span></div></footer></body></html>", .{ try e(a, m.address), m.phone, m.phone, try e(a, m.maps_url), if (en) "Unofficial community guide. Not operated by the museum or Higashi Village." else notice }));
-    return out.toOwnedSlice(a);
+    return externalLinks(a, out.items, site.origin);
 }
 
 pub fn englishPage(a: A, index: usize, articles: []const feed.Article, synced: ?[]const u8, page_number: usize) ![]const u8 {
