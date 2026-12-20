@@ -1,0 +1,55 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+      WRANGLER_LOG_PATH: /tmp/yamamizu-wrangler.log
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.19.0
+      - run: sh scripts/install-zig-ci.sh
+      - run: npm ci
+      - run: zig fmt --check build.zig build.zig.zon src content/data.zig
+      - run: node scripts/check-vendor.mjs
+      - run: zig build test
+      - run: zig build wasm
+      - run: npm run test:r2
+      - run: npx --no-install wrangler deploy --dry-run --outdir artifacts/worker
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Browser and Lighthouse checks
+        run: |
+          npx --no-install wrangler dev --local --ip 127.0.0.1 --port 8787 > /tmp/yamamizu-dev.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8787/ > /dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/browser-check.mjs
+          node scripts/lighthouse.mjs
+      - run: node scripts/benchmark.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: yamamizu-review
+          path: |
+            dist/
+            zig-out/bin/yamamizu.wasm
+            artifacts/
+            docs/measurements.json
+          retention-days: 14

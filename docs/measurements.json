@@ -1,0 +1,23 @@
+{
+  "measured_at": "2026-12-20T07:02:48.836Z",
+  "environment": "Node v24.19.0 / darwin arm64",
+  "input": "Synthetic fixture, 2 entries; NOT Cloudflare CPU measurement",
+  "feed_bytes": 652,
+  "iterations": 25,
+  "wasm_bytes": 1703695,
+  "wasm_gzip_bytes": 539809,
+  "home_html_bytes": 8860,
+  "css_bytes": 10072,
+  "html_css_bytes": 18932,
+  "html_css_gzip_bytes": 6294,
+  "svg_bytes": 1776,
+  "frontend_javascript_bytes": 0,
+  "external_fonts": 0,
+  "wasm_memory_bytes": 18022400,
+  "sync_wall_median_ms": 0.48962499999999665,
+  "sync_wall_p95_ms": 1.2822080000000007,
+  "process_cpu_median_ms": 2.095,
+  "process_cpu_p95_ms": 5.22,
+  "process_rss_bytes": 91406336,
+  "notes": "WASM memory is linear memory size, not live heap. Process RSS includes V8 and 25 short-lived instances. CPU usage includes Node/V8 overhead and concurrent runtime work. No claim about Workers Free viability from this fixture."
+}

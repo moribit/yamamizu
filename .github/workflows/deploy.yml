@@ -1,0 +1,39 @@
+name: Deploy
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type DEPLOY to publish the reviewed configuration'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: yamamizu-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'DEPLOY'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.19.0
+      - run: sh scripts/install-zig-ci.sh
+      - run: npm ci
+      - run: zig fmt --check build.zig build.zig.zon src content/data.zig
+      - run: node scripts/check-vendor.mjs
+      - run: zig build test
+      - run: npm run test:r2
+      - run: npx --no-install wrangler deploy --dry-run
+      - run: npx --no-install wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
